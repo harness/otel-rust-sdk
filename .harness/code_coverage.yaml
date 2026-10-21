@@ -1,0 +1,56 @@
+pipeline:
+  name: otel-rust-sdk code coverage
+  identifier: otelrustsdkCodeCoverage
+  projectIdentifier: Data_Platform
+  orgIdentifier: PROD
+  tags: {}
+  properties:
+    ci:
+      codebase:
+        repoName: otel-rust-sdk
+        build: <+input>
+  stages:
+    - stage:
+        name: Test and Coverage
+        identifier: Test_and_Coverage
+        type: CI
+        spec:
+          cloneCodebase: true
+          envVariables:
+            CI_ENABLE_HCLI_FOR_TESTS: "true"
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: Test
+                  identifier: Test
+                  spec:
+                    shell: Bash
+                    command: |-
+                      set -euo pipefail
+                      curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+                      source "$HOME/.cargo/env"
+                      cargo install cargo-llvm-cov --locked
+                      cargo llvm-cov --lcov --output-path lcov.info
+
+              - step:
+                  name: code-coverage
+                  identifier: codecoverage
+                  template:
+                    templateRef: account.codeCoverage
+                    versionLabel: v1
+                    templateInputs:
+                      type: Run
+                      spec:
+                        envVariables:
+                          patch_coverage_percent: "80"
+                          file_path: ""
+                          overall_coverage_percent: ""
+                          ignore_failure: "true"
+                          exclude: ""
